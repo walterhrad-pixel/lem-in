@@ -1,4 +1,4 @@
-package main 
+package main
 
 import (
 	"fmt"
@@ -30,4 +30,38 @@ func BuildGraph(colony *Colony) error {
 
 	return nil
 }	
+
+func GetRoomNames(colony *Colony) []string {
+	names := make([]string, 0, len(colony.Rooms))
+	for name := range colony.Rooms {
+		names = append(names, name)
+	}
+	return names
+}
+
+func Getneighbours(room *Room) []string {
+	neighbours := make([]string, 0, len(room.Adjacent))
+	for _, r := range room.Adjacent {
+		neighbours = append(neighbours, r.Name)
+	}
+	return neighbours
+}
+
+func Printoutput(colony *Colony, turns []string) {
+	for _, line := range colony.RawInput {
+		fmt.Println(line)
+	}
+	fmt.Println()
+	for _, turn := range turns {
+		fmt.Println(turn)
+	}
+}
+
+func FormatMove(ant int, room string) string {
+	return fmt.Sprintf("L%d-%s", ant, room)
+}
+
+func FormatTurn(moves []string) string {
+	return strings.Join(moves, " ")
+}
 
