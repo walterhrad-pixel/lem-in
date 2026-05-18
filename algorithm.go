@@ -6,7 +6,7 @@ import (
 )
 
 type edge struct {
-	to int
+	to  int
 	rev int
 	cap int
 }
