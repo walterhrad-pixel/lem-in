@@ -90,7 +90,7 @@ func (g *flowGraph) bfs(src, sink int) ([]int, []int) {
 
 	for len(queue) > 0 {
 		u := queue[0]
-		queue := queue[1:]
+		queue = queue[1:]
 
 		for ei, e := range g.adj[u] {
 			if prev[e.to] == -1 && e.cap > 0 {
