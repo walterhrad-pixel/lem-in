@@ -3,41 +3,33 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 func main() {
 
 	if len(os.Args) != 2 {
 		fmt.Println("Usage: go run . <filename>")
-		return
+		os.Exit(1)
 	}
 
-	filename := os.Args[1]
-
-	// Parse input file
-	graph, ants, err := ParseFile(filename)
+	colony, err := Parse(os.Args[1])
 	if err != nil {
-		fmt.Println("ERROR:", err)
-		return
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
-	// Find paths using algorithm.go
-	paths := FindAllPaths(graph)
-
-	if len(paths) == 0 {
-		fmt.Println("ERROR: no path found")
-		return
-	}
-
-	// Print original file content
-	content, err := os.ReadFile(filename)
+	paths, queues, err := Solve(colony)
 	if err != nil {
-		fmt.Println("ERROR:", err)
-		return
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
-	fmt.Println(string(content))
+	fmt.Println(strings.Join(colony.RawInput, "\n"))
+	fmt.Println()
 
-	// Run simulation
-	Simulate(paths, ants)
+	turns := Simulate(paths, queues, colony.Ants)
+	for _, turn := range turns {
+		fmt.Println(turn)
+	}
 }
