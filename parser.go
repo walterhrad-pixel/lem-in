@@ -62,9 +62,9 @@ func Parse(filename string) (*Colony, error) {
 		if !foundAnts {
 			n, err := strconv.Atoi(trimmed)
 			if err != nil || n <= 0 {
-				return nil, fmt.Errorf("ERROR: invalid data format")
+				return nil, fmt.Errorf("ERROR: invalid data format, invalid number of ants")
 			}
-			numAnts = n
+			colony.Ants = n
 			foundAnts = true
 			continue
 		}
@@ -78,7 +78,7 @@ func Parse(filename string) (*Colony, error) {
 
 			// Check for duplicate room names
 			if _, exists := colony.Rooms[name]; exists {
-				return nil, fmt.Errorf("ERROR: invalid data format")
+				return nil, fmt.Errorf("ERROR: invalid data format, duplicate room: %s")
 			}
 
 			room := &Room{
@@ -105,7 +105,7 @@ func Parse(filename string) (*Colony, error) {
 
 		// Try to parse as link (name1-name2)
 		if isValidLink(trimmed) {
-			parts := strings.Split(trimmed, "-")
+			parts := strings.SplitN(trimmed, "-")
 			room1Name := strings.TrimSpace(parts[0])
 			room2Name := strings.TrimSpace(parts[1])
 
@@ -114,17 +114,17 @@ func Parse(filename string) (*Colony, error) {
 			room2, exists2 := colony.Rooms[room2Name]
 
 			if !exists1 || !exists2 {
-				return nil, fmt.Errorf("ERROR: invalid data format")
+				return nil, fmt.Errorf("ERROR: invalid data format, link to unknown room")
 			}
 
 			// Check for self-loop
 			if room1Name == room2Name {
-				return nil, fmt.Errorf("ERROR: invalid data format")
+				return nil, fmt.Errorf("ERROR: invalid data format, room linked to itself")
 			}
 
 			// Check for duplicate link
 			if hasLink(room1, room2) {
-				return nil, fmt.Errorf("ERROR: invalid data format")
+				return nil, fmt.Errorf("ERROR: invalid data format, duplicate link")
 			}
 
 			// Add bidirectional link
@@ -142,8 +142,8 @@ func Parse(filename string) (*Colony, error) {
 		return nil, fmt.Errorf("ERROR: invalid data format")
 	}
 
-	// Validate the colony
-	colony.Ants = numAnts
+	
+	//colony.Ants = numAnts
 
 	if err := validateColony(colony); err != nil {
 		return nil, err
@@ -161,12 +161,6 @@ func isValidRoom(line string) bool {
 
 	parts := strings.Fields(line)
 	if len(parts) != 3 {
-		return false
-	}
-
-	// Check name has no spaces (already true if Fields works correctly)
-	name := parts[0]
-	if name == "" || strings.Contains(name, " ") {
 		return false
 	}
 
@@ -189,11 +183,7 @@ func isValidLink(line string) bool {
 		return false
 	}
 
-	parts := strings.Split(line, "-")
-	if len(parts) != 2 {
-		return false
-	}
-
+	parts := strings.Split(line, "-", 2)
 	room1 := strings.TrimSpace(parts[0])
 	room2 := strings.TrimSpace(parts[1])
 
@@ -213,54 +203,21 @@ func hasLink(room1, room2 *Room) bool {
 // validateColony checks if the colony is valid
 func validateColony(colony *Colony) error {
 	// Check if ##start exists
+	if colony.Ants <= 0 {
+		return fmt.Errorf("ERROR: invalid data format,invalid number of ants")
+	}
 	if colony.Start == nil {
-		return fmt.Errorf("ERROR: invalid data format")
+		return fmt.Errorf("ERROR: invalid data format, no start room found")
 	}
 
 	// Check if ##end exists
 	if colony.End == nil {
-		return fmt.Errorf("ERROR: invalid data format")
+		return fmt.Errorf("ERROR: invalid data format, no end room found")
 	}
 
 	// Check if they're different
 	if colony.Start == colony.End {
-		return fmt.Errorf("ERROR: invalid data format")
+		return fmt.Errorf("ERROR: invalid data format, start and end are the same room")
 	}
-
-	// Check if end is reachable from start
-	if !isReachable(colony.Start, colony.End) {
-		return fmt.Errorf("ERROR: invalid data format")
-	}
-
 	return nil
-}
-
-// isReachable checks if destination is reachable from source using BFS
-func isReachable(source, destination *Room) bool {
-	if source == destination {
-		return true
-	}
-
-	visited := make(map[*Room]bool)
-	queue := make([]*Room, 0)
-	queue = append(queue, source)
-	visited[source] = true
-
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-
-		for _, neighbor := range current.Adjacent {
-			if neighbor == destination {
-				return true
-			}
-
-			if !visited[neighbor] {
-				visited[neighbor] = true
-				queue = append(queue, neighbor)
-			}
-		}
-	}
-
-	return false
 }
