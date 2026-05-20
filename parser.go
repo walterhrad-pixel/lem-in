@@ -23,7 +23,6 @@ func Parse(filename string) (*Colony, error) {
 
 	scanner := bufio.NewScanner(file)
 	var (
-		numAnts    int
 		foundAnts  bool
 		markedStart bool
 		markedEnd  bool
@@ -78,7 +77,7 @@ func Parse(filename string) (*Colony, error) {
 
 			// Check for duplicate room names
 			if _, exists := colony.Rooms[name]; exists {
-				return nil, fmt.Errorf("ERROR: invalid data format, duplicate room: %s")
+				return nil, fmt.Errorf("ERROR: invalid data format, duplicate room: %s", name)
 			}
 
 			room := &Room{
@@ -105,7 +104,7 @@ func Parse(filename string) (*Colony, error) {
 
 		// Try to parse as link (name1-name2)
 		if isValidLink(trimmed) {
-			parts := strings.SplitN(trimmed, "-")
+			parts := strings.SplitN(line, "-", 2)
 			room1Name := strings.TrimSpace(parts[0])
 			room2Name := strings.TrimSpace(parts[1])
 
