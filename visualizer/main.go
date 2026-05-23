@@ -8,10 +8,10 @@ import (
 )
 
 func main() {
-	data, err : parseStdin()
+	data, err := parseStdin()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "visulaizer error:", err)
-		os.exit(1)
+		os.Exit(1)
 	}
 
 	globalData = data
@@ -26,8 +26,8 @@ func main() {
 	http.HandleFunc("/", handleIndex)
 	http.HandleFunc("/turns", handleTurns)
 
-	if err := https.ListenAndServe(":8080", nil); err != nil {
-		fmt.Fprintlm(os.Stderr, "server error:", err)
+	if err := http.ListenAndServe(":8080", nil); err != nil {
+		fmt.Fprintln(os.Stderr, "server error:", err)
 		os.Exit(1)
 	}
 }
