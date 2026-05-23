@@ -16,7 +16,7 @@ func main() {
 
 	globalData = data
 
-	addr := "http://loacalhost:8080"
+	addr := "http://localhost:8080"
 	fmt.Fprintln(os.Stderr, "visualizer running at", addr)
 
 	go func() {
