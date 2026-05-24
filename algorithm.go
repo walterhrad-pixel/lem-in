@@ -6,9 +6,10 @@ import (
 )
 
 type edge struct {
-	to  int
-	rev int
-	cap int
+	to      int
+	rev     int
+	cap     int
+	forward bool // true for original directed edges; false for backward residual edges
 }
 
 type flowGraph struct {
@@ -35,8 +36,8 @@ func (g *flowGraph) addNode(name string) int {
 func (g *flowGraph) addEdge(fromName, toName string, cap int) {
 	u := g.addNode(fromName)
 	v := g.addNode(toName)
-	fwd := &edge{to: v, rev: len(g.adj[v]), cap: cap}
-	bck := &edge{to: u, rev: len(g.adj[u]), cap: 0}
+	fwd := &edge{to: v, rev: len(g.adj[v]), cap: cap, forward: true}
+	bck := &edge{to: u, rev: len(g.adj[u]), cap: 0, forward: false}
 	g.adj[u] = append(g.adj[u], fwd)
 	g.adj[v] = append(g.adj[v], bck)
 }
@@ -142,7 +143,7 @@ func traceSaturatedPath(g *flowGraph, startOut, endIn int) []int {
 		}
 
 		for _, e := range g.adj[u] {
-			if prev[e.to] == -1 && e.cap == 0 && g.adj[e.to][e.rev].cap > 0 {
+			if prev[e.to] == -1 && e.forward && e.cap == 0 && g.adj[e.to][e.rev].cap > 0 {
 				prev[e.to] = u
 				queue = append(queue, e.to)
 			}
