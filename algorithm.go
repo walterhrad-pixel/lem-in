@@ -18,9 +18,7 @@ type flowGraph struct {
 }
 
 func newFlowGraph() *flowGraph {
-	return &flowGraph{
-		index: make(map[string]int),
-	}
+	return &flowGraph{index: make(map[string]int)}
 }
 
 func (g *flowGraph) addNode(name string) int {
@@ -37,30 +35,28 @@ func (g *flowGraph) addNode(name string) int {
 func (g *flowGraph) addEdge(fromName, toName string, cap int) {
 	u := g.addNode(fromName)
 	v := g.addNode(toName)
-
 	fwd := &edge{to: v, rev: len(g.adj[v]), cap: cap}
 	bck := &edge{to: u, rev: len(g.adj[u]), cap: 0}
-
 	g.adj[u] = append(g.adj[u], fwd)
 	g.adj[v] = append(g.adj[v], bck)
 }
 
-func buildGraph(farm *Farm) (*flowGraph, int, int) {
+func buildGraph(colony *Colony) (*flowGraph, int, int) {
 	g := newFlowGraph()
 
-	for _, room := range farm.Rooms {
-		in := room.Name + "_in"
+	for _, room := range colony.Rooms {
+		in  := room.Name + "_in"
 		out := room.Name + "_out"
-		if room == farm.Start || room == farm.End {
-			g.addEdge(in, out, farm.NumAnts)
+		if room == colony.Start || room == colony.End {
+			g.addEdge(in, out, colony.Ants)
 		} else {
 			g.addEdge(in, out, 1)
 		}
 	}
 
 	seen := map[string]bool{}
-	for _, room := range farm.Rooms {
-		for _, nb := range room.Links {
+	for _, room := range colony.Rooms {
+		for _, nb := range room.Adjacent {
 			key := room.Name + "|" + nb.Name
 			rev := nb.Name + "|" + room.Name
 			if seen[key] || seen[rev] {
@@ -70,10 +66,10 @@ func buildGraph(farm *Farm) (*flowGraph, int, int) {
 			g.addEdge(room.Name+"_out", nb.Name+"_in", 1)
 			g.addEdge(nb.Name+"_out", room.Name+"_in", 1)
 		}
- 	}
+	}
 
-	src  := g.index[farm.Start.Name+"_in"]
-	sink := g.index[farm.End.Name+"_out"]
+	src  := g.index[colony.Start.Name+"_in"]
+	sink := g.index[colony.End.Name+"_out"]
 	return g, src, sink
 }
 
@@ -91,7 +87,6 @@ func (g *flowGraph) bfs(src, sink int) ([]int, []int) {
 	for len(queue) > 0 {
 		u := queue[0]
 		queue = queue[1:]
-
 		for ei, e := range g.adj[u] {
 			if prev[e.to] == -1 && e.cap > 0 {
 				prev[e.to]     = u
@@ -99,7 +94,7 @@ func (g *flowGraph) bfs(src, sink int) ([]int, []int) {
 				queue = append(queue, e.to)
 				if e.to == sink {
 					return prev, prevEdge
-				} 
+				}
 			}
 		}
 	}
@@ -148,7 +143,7 @@ func traceSaturatedPath(g *flowGraph, startOut, endIn int) []int {
 
 		for _, e := range g.adj[u] {
 			if prev[e.to] == -1 && e.cap == 0 && g.adj[e.to][e.rev].cap > 0 {
-				prev[e.to] = u 
+				prev[e.to] = u
 				queue = append(queue, e.to)
 			}
 		}
@@ -158,7 +153,6 @@ func traceSaturatedPath(g *flowGraph, startOut, endIn int) []int {
 
 func nodePathToRooms(g *flowGraph, nodePath []int, startName, endName string) []string {
 	rooms := []string{startName}
-
 	for _, idx := range nodePath {
 		name := g.nodes[idx]
 		if len(name) > 4 && name[len(name)-4:] == "_out" {
@@ -168,7 +162,6 @@ func nodePathToRooms(g *flowGraph, nodePath []int, startName, endName string) []
 			}
 		}
 	}
-
 	if rooms[len(rooms)-1] != endName {
 		rooms = append(rooms, endName)
 	}
@@ -189,39 +182,37 @@ func removePath(g *flowGraph, nodePath []int) {
 	}
 }
 
-func extractPaths(g *flowGraph, farm *Farm) [][]string {
-	startOut := g.index[farm.Start.Name+"_out"]
-	endIn    := g.index[farm.End.Name+"_in"]
-	
+func extractPaths(g *flowGraph, colony *Colony) [][]string {
+	startOut := g.index[colony.Start.Name+"_out"]
+	endIn    := g.index[colony.End.Name+"_in"]
 	var paths [][]string
 	for {
 		nodePath := traceSaturatedPath(g, startOut, endIn)
 		if nodePath == nil {
-		break
-	}
-	roomPath := nodePathToRooms(g, nodePath, farm.Start.Name, farm.End.Name)
-	paths = append(paths, roomPath)
-	removePath(g, nodePath)
+			break
+		}
+		paths = append(paths, nodePathToRooms(g, nodePath, colony.Start.Name, colony.End.Name))
+		removePath(g, nodePath)
 	}
 	return paths
 }
 
 func calcTurns(paths [][]string, numAnts int) int {
-	finishTimes := make([]int, len(paths))
+	finish := make([]int, len(paths))
 	for i, p := range paths {
-		finishTimes[i] = len(p) - 1
+		finish[i] = len(p) - 1
 	}
-	for ant := 0; ant < numAnts; ant++ {
+	for a := 0; a < numAnts; a++ {
 		best := 0
 		for p := 1; p < len(paths); p++ {
-			if finishTimes[p] < finishTimes[best] {
+			if finish[p] < finish[best] {
 				best = p
 			}
 		}
-		finishTimes[best]++
+		finish[best]++
 	}
 	max := 0
-	for _, t := range finishTimes {
+	for _, t := range finish {
 		if t > max {
 			max = t
 		}
@@ -233,13 +224,12 @@ func selectBestPaths(paths [][]string, numAnts int) [][]string {
 	sort.Slice(paths, func(i, j int) bool {
 		return len(paths[i]) < len(paths[j])
 	})
-
 	bestTurns := -1
 	bestK     := 1
 	for k := 1; k <= len(paths); k++ {
-		turns := calcTurns(paths[:k], numAnts)
-		if bestTurns == -1 || turns < bestTurns {
-			bestTurns = turns
+		t := calcTurns(paths[:k], numAnts)
+		if bestTurns == -1 || t < bestTurns {
+			bestTurns = t
 			bestK     = k
 		}
 	}
@@ -247,33 +237,32 @@ func selectBestPaths(paths [][]string, numAnts int) [][]string {
 }
 
 func assignAnts(paths [][]string, numAnts int) [][]int {
-	queues      := make([][]int, len(paths))  
-	finishTimes := make([]int, len(paths))
+	queues := make([][]int, len(paths))
+	finish := make([]int, len(paths))
 	for i, p := range paths {
-		finishTimes[i] = len(p) -1
+		finish[i] = len(p) - 1
 	}
 	for ant := 1; ant <= numAnts; ant++ {
 		best := 0
 		for p := 1; p < len(paths); p++ {
-			if finishTimes[p] < finishTimes[best] {
-				best = p 
+			if finish[p] < finish[best] {
+				best = p
 			}
 		}
 		queues[best] = append(queues[best], ant)
-		finishTimes[best]++
+		finish[best]++
 	}
 	return queues
 }
 
-func Solve(farm *Farm) ([][]string, [][]int, error) {
-	g, src, sink := buildGraph(farm)
+func Solve(colony *Colony) ([][]string, [][]int, error) {
+	g, src, sink := buildGraph(colony)
 	g.maxFlow(src, sink)
-
-	paths := extractPaths(g, farm)
+	paths := extractPaths(g, colony)
 	if len(paths) == 0 {
-		return nil, nil, fmt.Errorf("Error: invalid data format, no path between ##start and ##end")
+		return nil, nil, fmt.Errorf("ERROR: invalid data format, no path between ##start and ##end")
 	}
-	paths = selectBestPaths(paths, farm.NumAnts)
-	queues := assignAnts(paths, farm.NumAnts)
+	paths  = selectBestPaths(paths, colony.Ants)
+	queues := assignAnts(paths, colony.Ants)
 	return paths, queues, nil
 }
