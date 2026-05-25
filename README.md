@@ -1,4 +1,4 @@
-# Lem-in
+# lem-in
 
 lem-in is a program that solves the ant farm problem. You give it a text file describing a colony of rooms connected by tunnels, a number of ants, and two special rooms called start and end. The program finds the fastest possible way to move all the ants from start to end and prints every move they make, turn by turn, until the last ant arrives.
 
@@ -193,6 +193,23 @@ The case the algorithm catches is:
 
 - No path exists between the start room and the end room, which happens when the rooms are defined and valid but the tunnel connections do not create any route between them
 
+
+## Project structure
+
+```
+lem-in/
+├── main.go
+├── parser.go
+├── parser_test.go
+├── graph.go
+├── algorithm.go
+├── algorithm_test.go
+├── simulation.go
+├── simulationtest.go
+├── visualizer/
+├── go.mod
+└── README.md
+```
 
 ## File structure and responsibilities
 
