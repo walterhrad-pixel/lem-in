@@ -1,0 +1,5 @@
+3
+room1 0 0
+##end
+room2 5 0
+room1-room2

@@ -1,0 +1,32 @@
+100
+##start
+start 0 0
+##end
+end 20 0
+a 4 0
+b 8 0
+c 12 0
+d 16 0
+e 4 4
+f 8 4
+g 12 4
+h 4 8
+i 8 8
+j 12 8
+start-a
+start-e
+a-b
+a-e
+b-c
+b-f
+c-d
+c-g
+d-end
+e-f
+e-h
+f-g
+f-i
+g-end
+h-i
+i-j
+j-end
